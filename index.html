@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Study Assistant</title>
+    <link rel="stylesheet" href="style.css" />
+    <link
+      rel="preconnect"
+      href="https://fonts.googleapis.com"
+    />
+    <link
+      rel="preconnect"
+      href="https://fonts.gstatic.com"
+      crossorigin
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="hero__content">
+        <p class="eyebrow">Study smarter</p>
+        <h1>AI study assistant</h1>
+        <p class="subtitle">
+          Generate study plans, quiz yourself, and track progress with a single
+          lightweight front-end.
+        </p>
+        <div class="hero__cta">
+          <button id="startPlanBtn">Generate plan</button>
+          <button class="ghost" id="openTipsBtn">Quick tips</button>
+        </div>
+      </div>
+      <div class="hero__stats">
+        <div>
+          <p class="label">Focus streak</p>
+          <p class="value" id="focusStreak">0 days</p>
+        </div>
+        <div>
+          <p class="label">Cards reviewed</p>
+          <p class="value" id="cardsReviewed">0</p>
+        </div>
+        <div>
+          <p class="label">Confidence</p>
+          <p class="value" id="confidenceGauge">64%</p>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section class="panel accent">
+        <div class="panel__header">
+          <h2>Study plan builder</h2>
+          <span class="chip" id="planChip">Idle</span>
+        </div>
+        <form id="planForm">
+          <label>
+            Subject or exam
+            <input
+              type="text"
+              id="subjectInput"
+              name="subject"
+              placeholder="e.g. Machine Learning midterm"
+              required
+            />
+          </label>
+          <label>
+            Timeframe
+            <input
+              type="text"
+              id="timeframeInput"
+              name="timeframe"
+              placeholder="e.g. 2 weeks"
+              required
+            />
+          </label>
+          <label>
+            Focus areas
+            <textarea
+              id="focusInput"
+              name="focus"
+              rows="3"
+              placeholder="Key chapters, weak topics, etc."
+            ></textarea>
+          </label>
+          <button type="submit">Create plan</button>
+        </form>
+        <div id="planOutput" class="plan-output"></div>
+      </section>
+
+      <section class="grid two">
+        <div class="panel">
+          <div class="panel__header">
+            <h2>Flashcard drill</h2>
+            <button class="ghost small" id="addCardBtn">Add card</button>
+          </div>
+          <div id="flashcards" class="flashcards"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel__header">
+            <h2>Focus chat</h2>
+            <span class="chip live">assistant</span>
+          </div>
+          <div id="chatLog" class="chat-log"></div>
+          <form id="chatForm" class="chat-form">
+            <input
+              type="text"
+              id="chatInput"
+              placeholder="Ask a question or request a quiz..."
+              required
+            />
+            <button type="submit">Send</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel__header">
+          <h2>Daily checklist</h2>
+          <button class="ghost small" id="addTaskBtn">Add task</button>
+        </div>
+        <ul id="taskList" class="tasks"></ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel__header">
+          <h2>Study tips</h2>
+          <button class="ghost small" id="refreshTipsBtn">Refresh</button>
+        </div>
+        <div id="tipsList" class="tips"></div>
+      </section>
+    </main>
+
+    <template id="flashcardTemplate">
+      <article class="flashcard">
+        <div class="flashcard__front"></div>
+        <div class="flashcard__back"></div>
+        <button class="ghost tiny">Flip</button>
+      </article>
+    </template>
+
+    <template id="chatBubbleTemplate">
+      <div class="chat-bubble">
+        <div class="meta"></div>
+        <p></p>
+      </div>
+    </template>
+
+    <template id="taskTemplate">
+      <li class="task-item">
+        <label>
+          <input type="checkbox" />
+          <span></span>
+        </label>
+        <button class="ghost tiny">remove</button>
+      </li>
+    </template>
+
+    <script src="script.js" defer></script>
+  </body>
+</html>
+
+<style>
+    :root {
+  font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  color: #141414;
+  background: #050608;
+  --panel: #141924;
+  --panel-dark: #0b0f18;
+  --accent: #2e5bff;
+  --accent-soft: rgba(46, 91, 255, 0.08);
+  --outline: rgba(255, 255, 255, 0.08);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at top, #101528, #050608 65%);
+  color: #fbfbfb;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+}
+
+button {
+  font: inherit;
+  border: none;
+  border-radius: 999px;
+  padding: 0.7rem 1.2rem;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease,
+    background 160ms ease;
+}
+
+button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px rgba(46, 91, 255, 0.28);
+}
+
+button.ghost {
+  background: transparent;
+  color: #d6dcff;
+  border: 1px solid var(--outline);
+  box-shadow: none;
+}
+
+button.small {
+  padding: 0.4rem 0.9rem;
+}
+
+button.tiny {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+}
+
+header.hero {
+  padding: 3rem 7vw 2rem;
+  display: grid;
+  gap: 2rem;
+}
+
+.hero__content {
+  max-width: 540px;
+}
+
+.eyebrow {
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  color: #7f86a1;
+}
+
+.subtitle {
+  color: #cdd3ff;
+  margin: 1rem 0 1.5rem;
+}
+
+.hero__stats {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.hero__stats div {
+  flex: 1;
+  min-width: 140px;
+  padding: 1rem;
+  background: var(--panel-dark);
+  border-radius: 16px;
+  border: 1px solid var(--outline);
+}
+
+.label {
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  color: #7b8cb6;
+}
+
+.value {
+  font-size: 1.8rem;
+  margin-top: 0.3rem;
+}
+
+main {
+  padding: 0 7vw 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.panel {
+  background: var(--panel);
+  border-radius: 20px;
+  padding: 1.5rem;
+  border: 1px solid var(--outline);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+}
+
+.panel.accent {
+  background: linear-gradient(135deg, rgba(46, 91, 255, 0.25), #13172b 65%);
+}
+
+.panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+
+.chip {
+  border-radius: 999px;
+  padding: 0.2rem 0.85rem;
+  border: 1px solid var(--outline);
+  font-size: 0.78rem;
+  color: #c6d4ff;
+}
+
+.chip.live {
+  border: none;
+  background: var(--accent-soft);
+  color: #8fb3ff;
+}
+
+form {
+  display: grid;
+  gap: 1rem;
+}
+
+label {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: #b9c5ff;
+}
+
+input,
+textarea {
+  font: inherit;
+  border-radius: 14px;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--outline);
+  background: rgba(5, 8, 15, 0.45);
+  color: white;
+  transition: border 160ms ease, box-shadow 160ms ease;
+}
+
+input:focus,
+textarea:focus {
+  outline: none;
+  border-color: rgba(46, 91, 255, 0.7);
+  box-shadow: 0 0 0 3px rgba(46, 91, 255, 0.2);
+}
+
+.plan-output {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.8rem;
+}
+
+.plan-card {
+  background: rgba(1, 5, 16, 0.38);
+  border-radius: 16px;
+  padding: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.grid.two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 2rem;
+}
+
+.flashcards {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.flashcard {
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  display: grid;
+  gap: 0.6rem;
+}
+
+.flashcard__front {
+  font-weight: 600;
+}
+
+.flashcard__back {
+  color: #b3c6ff;
+}
+
+.chat-log {
+  min-height: 240px;
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  padding-bottom: 0.5rem;
+}
+
+.chat-bubble {
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.chat-bubble.user {
+  align-self: flex-end;
+  background: rgba(46, 91, 255, 0.22);
+  border: 1px solid rgba(46, 91, 255, 0.4);
+}
+
+.chat-bubble .meta {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #7c8ab7;
+  margin-bottom: 0.3rem;
+}
+
+.chat-form {
+  margin-top: 1rem;
+  display: flex;
+  gap: 0.6rem;
+}
+
+.chat-form input {
+  flex: 1;
+}
+
+.tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.task-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.8rem 1rem;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.task-item input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent);
+  margin-right: 0.7rem;
+}
+
+.tips {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.tip-card {
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+@media (max-width: 700px) {
+  header.hero {
+    padding: 2rem 6vw;
+  }
+
+  main {
+    padding: 0 6vw 3rem;
+  }
+
+  .chat-form {
+    flex-direction: column;
+  }
+
+  button {
+    width: 100%;
+  }
+}
+
+
+</style>
+   
+<script>
+    const planForm = document.getElementById("planForm");
+const planOutput = document.getElementById("planOutput");
+const planChip = document.getElementById("planChip");
+const startPlanBtn = document.getElementById("startPlanBtn");
+const openTipsBtn = document.getElementById("openTipsBtn");
+const focusStreakEl = document.getElementById("focusStreak");
+const cardsReviewedEl = document.getElementById("cardsReviewed");
+const confidenceGaugeEl = document.getElementById("confidenceGauge");
+
+const flashcardsContainer = document.getElementById("flashcards");
+const flashcardTemplate = document.getElementById("flashcardTemplate");
+const addCardBtn = document.getElementById("addCardBtn");
+
+const chatLog = document.getElementById("chatLog");
+const chatForm = document.getElementById("chatForm");
+const chatInput = document.getElementById("chatInput");
+const chatBubbleTemplate = document.getElementById("chatBubbleTemplate");
+
+const taskList = document.getElementById("taskList");
+const addTaskBtn = document.getElementById("addTaskBtn");
+const taskTemplate = document.getElementById("taskTemplate");
+
+const tipsList = document.getElementById("tipsList");
+const refreshTipsBtn = document.getElementById("refreshTipsBtn");
+
+const tips = [
+  "Use spaced repetition: review notes at 1, 3, 7 day intervals.",
+  "Teach the concept aloud—it forces you to highlight gaps quickly.",
+  "Swap passive reading for short write-ups or flash drills.",
+  "Pair a focus block with a mini-retro: what clicked, what didn’t?",
+  "Anchor every theory concept with a practical example or dataset.",
+];
+
+const cannedReplies = [
+  "Here’s a 25-minute micro-plan: skim definitions, solve two targeted problems, then write a one sentence summary.",
+  "Convert the topic into 3 flashcard prompts; answering forces active recall.",
+  "Chunk the concept into <setup, core idea, edge case>. Now quiz yourself on each chunk.",
+  "Try explaining this concept like you would to a friend with no background—this exposes fuzzy spots.",
+  "Mix modalities: read, sketch a diagram, then record yourself summarizing in 90 seconds.",
+];
+
+const defaultCards = [
+  {
+    front: "Bias-variance trade-off",
+    back: "Bias = error from simplistic assumptions. Variance = sensitivity to training data. Balance prevents under/over-fitting.",
+  },
+  {
+    front: "Gradient descent intuition",
+    back: "Move parameters opposite the gradient so loss decreases step by step.",
+  },
+];
+
+let focusStreak = 0;
+let cardsReviewed = 0;
+let confidence = 64;
+
+function animateChip(text, state = "ghost") {
+  planChip.textContent = text;
+  planChip.className = `chip ${state}`;
+}
+
+function createPlanCard(day, tasks) {
+  const card = document.createElement("article");
+  card.className = "plan-card";
+  card.innerHTML = `
+    <strong>Day ${day}</strong>
+    <ul>
+      ${tasks.map((t) => `<li>${t}</li>`).join("")}
+    </ul>
+  `;
+  return card;
+}
+
+function mockPlan({ subject, timeframe, focus }) {
+  const weeks = parseInt(timeframe) || 1;
+  const days = Math.min(5 + weeks, 10);
+  const focusList = focus
+    ? focus.split(",").map((f) => f.trim()).filter(Boolean)
+    : ["Core theory", "Problem sets", "Self quiz"];
+
+  planOutput.innerHTML = "";
+
+  for (let i = 1; i <= days; i++) {
+    const tasks = [
+      `Deep dive: ${focusList[i % focusList.length]}`,
+      `Practice: ${subject} - ${i * 2} problems`,
+      `Reflection: 3 bullet summary of wins + blockers`,
+    ];
+    planOutput.appendChild(createPlanCard(i, tasks));
+  }
+}
+
+function showTips() {
+  tipsList.innerHTML = "";
+  const shuffled = [...tips].sort(() => Math.random() - 0.5);
+  shuffled.slice(0, 3).forEach((tip) => {
+    const card = document.createElement("div");
+    card.className = "tip-card";
+    card.textContent = tip;
+    tipsList.appendChild(card);
+  });
+}
+
+function addFlashcard({ front, back }) {
+  const clone = flashcardTemplate.content.cloneNode(true);
+  const [card] = clone.querySelectorAll(".flashcard");
+  card.querySelector(".flashcard__front").textContent = front;
+  card.querySelector(".flashcard__back").textContent = back;
+  const flipBtn = card.querySelector("button");
+  const backEl = card.querySelector(".flashcard__back");
+  backEl.style.display = "none";
+
+  flipBtn.addEventListener("click", () => {
+    const hidden = backEl.style.display === "none";
+    backEl.style.display = hidden ? "block" : "none";
+    cardsReviewed += hidden ? 1 : 0;
+    cardsReviewedEl.textContent = cardsReviewed;
+  });
+
+  flashcardsContainer.appendChild(card);
+}
+
+function appendChatBubble(role, text) {
+  const clone = chatBubbleTemplate.content.cloneNode(true);
+  const bubble = clone.querySelector(".chat-bubble");
+  bubble.classList.add(role === "user" ? "user" : "assistant");
+  bubble.querySelector(".meta").textContent = role;
+  bubble.querySelector("p").textContent = text;
+  chatLog.appendChild(bubble);
+  chatLog.scrollTop = chatLog.scrollHeight;
+}
+
+function assistantReply(prompt) {
+  const reply =
+    cannedReplies[Math.floor(Math.random() * cannedReplies.length)];
+  const combo = `${reply}\n\nBonus prompt: “Explain ${prompt} with an analogy in 3 lines.”`;
+  appendChatBubble("assistant", combo);
+}
+
+function addTask(text) {
+  const clone = taskTemplate.content.cloneNode(true);
+  const li = clone.querySelector("li");
+  const label = li.querySelector("span");
+  label.textContent = text;
+  const checkbox = li.querySelector("input");
+  checkbox.addEventListener("change", () => {
+    li.classList.toggle("done", checkbox.checked);
+    if (checkbox.checked) {
+      focusStreak += 1;
+      confidence = Math.min(confidence + 3, 100);
+    } else {
+      focusStreak = Math.max(focusStreak - 1, 0);
+      confidence = Math.max(confidence - 3, 40);
+    }
+    focusStreakEl.textContent = `${focusStreak} days`;
+    confidenceGaugeEl.textContent = `${confidence}%`;
+  });
+  li.querySelector("button").addEventListener("click", () => li.remove());
+  taskList.appendChild(li);
+}
+
+planForm?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const formData = new FormData(planForm);
+  const subject = formData.get("subject");
+  const timeframe = formData.get("timeframe");
+  const focus = formData.get("focus");
+
+  animateChip("Generating...", "live");
+  setTimeout(() => {
+    mockPlan({ subject, timeframe, focus });
+    animateChip("Ready");
+  }, 500);
+});
+
+startPlanBtn?.addEventListener("click", () => {
+  document.getElementById("subjectInput").focus();
+  animateChip("Preparing...", "live");
+});
+
+openTipsBtn?.addEventListener("click", showTips);
+refreshTipsBtn?.addEventListener("click", showTips);
+
+addCardBtn?.addEventListener("click", () => {
+  const front = prompt("Card prompt?");
+  if (!front) return;
+  const back = prompt("Answer or explanation?");
+  if (!back) return;
+  addFlashcard({ front, back });
+});
+
+chatForm?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const message = chatInput.value.trim();
+  if (!message) return;
+  appendChatBubble("user", message);
+  chatInput.value = "";
+  setTimeout(() => assistantReply(message), 400);
+});
+
+addTaskBtn?.addEventListener("click", () => {
+  const text = prompt("What’s the next task?");
+  if (text) addTask(text);
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  defaultCards.forEach(addFlashcard);
+  addTask("25-min review block");
+  addTask("Summarize key concept");
+  showTips();
+});
+
+
+</script>
